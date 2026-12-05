@@ -23,9 +23,11 @@ body.busy,body.busy *{cursor:wait!important}
 /* window */
 .win{pointer-events:auto;position:relative;visibility:hidden;display:flex;flex-direction:column;max-width:100%;max-height:100%;background:var(--g);border:2px solid;border-color:#dfdfdf #000 #000 #dfdfdf;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080,6px 6px 0 #0007;padding:2px;font-size:16px;line-height:1.1;color:#000;transition:width .15s}
 .win.show{visibility:visible;animation:wi .26s steps(6,end) both}
-.win.out{animation:wo .14s ease-in both}
+.win.out{animation:wo .2s steps(5,end) both}
 @keyframes wi{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
-@keyframes wo{to{transform:scale(.9);opacity:0}}
+@keyframes wo{from{transform:none;opacity:1}to{transform:scale(.88);opacity:0}}
+body.bye,body.bye *{pointer-events:none!important}
+body.bye #fg,body.bye #fs,body.bye #mal,body.bye #mals{display:none!important}
 .title{display:flex;align-items:center;gap:2px;height:26px;padding:3px;color:#fff;font:400 16px/1 var(--px);letter-spacing:1px;background:repeating-conic-gradient(#0000 0 25%,#ffffff1f 0 50%) 0 0/2px 2px,linear-gradient(90deg,#000080,#1068c8);position:relative;overflow:hidden}.title>*{position:relative;z-index:1}
 .title span{flex:1;margin-left:2px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #ti{display:grid;width:16px;height:16px}
@@ -54,9 +56,6 @@ body.busy,body.busy *{cursor:wait!important}
 .dd hr{margin:2px 1px;border:0;border-top:1px solid #808080;border-bottom:1px solid #fff}
 
 /* marquee */
-.mq{height:22px;margin:2px 0;overflow:hidden;white-space:nowrap;color:#ffd700;background:#1a1033;border:2px solid;border-color:#808080 #fff #fff #808080;font:400 16px/18px var(--px);letter-spacing:1px}
-.mq span{display:block;text-align:center}
-@media(max-height:700px){.mq{display:none}}
 
 /* body */
 .body{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding:6px;scrollbar-width:thin}
@@ -121,7 +120,7 @@ svg{display:block;shape-rendering:crispEdges}
 .n1{color:#0000ff}.n2{color:#008000}.n3{color:#ff0000}.n4{color:#000080}.n5{color:#800000}.n6{color:#008080}.n7{color:#000}.n8{color:#808080}
 .tools{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .tools .b{display:inline-flex;align-items:center;gap:5px}
-.lv{display:flex;gap:4px}.lv .b svg{width:14px;height:10px}.dd small{font-size:inherit}.mq svg{display:inline-block;vertical-align:-1px;width:14px;height:10px;margin:0 8px}@media(pointer:coarse){.tb{width:28px;height:24px}.title{height:32px}}
+.lv{display:flex;gap:4px}.lv .b svg{width:14px;height:10px}.dd small{font-size:inherit}@media(pointer:coarse){.tb{width:28px;height:24px}.title{height:32px}}
 .cw{display:block;width:16px;height:12px}.cw svg{width:100%;height:100%}
 .pl{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:6px}.np,#np,.prow,.tools,.pg,.bar,.trks{min-width:0}.trks .b{padding:3px 2px}
 .np{display:flex;align-items:center;gap:6px;min-height:26px;padding:4px 6px;color:#7dffb0;text-shadow:0 0 6px #7dffb055;background:repeating-linear-gradient(0deg,transparent 0 2px,#0000004d 2px 3px),linear-gradient(#120a35,#0b0620);border:2px solid;border-color:#808080 #fff #fff #808080;font:20px/1 var(--lcd)}
@@ -146,7 +145,6 @@ svg{display:block;shape-rendering:crispEdges}
 .hdr{background:repeating-conic-gradient(#0000 0 25%,#ffffff2b 0 50%) 0 0/4px 4px,linear-gradient(#cdcdcd,#bdbdbd)}
 .lcd{position:relative;isolation:isolate}
 .lcd::before{content:"888";position:absolute;inset:0;z-index:-1;color:#3d0808;text-shadow:none;text-align:center}
-.mq{-webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
 .c.tw{animation:tw .9s ease-out}
 @keyframes tw{30%{background:#f1ecff;box-shadow:inset 1px 1px #fff,0 0 8px #ffd700}}
 .face svg{animation:bob 2.2s ease-in-out infinite alternate}
@@ -221,7 +219,6 @@ w-c.t{animation-name:trem}w-c.r{animation-name:sway}w-c.t.r{animation-name:trem,
       <div class="dd"><button id="howb">How to Play</button></div>
     </div>
   </nav>
-  <div class="mq"><span id="mqs"></span></div>
   <div class="body">
     <div class="sk hdr">
       <div class="lcd" id="mc" aria-label="Points to go">010</div>
@@ -754,8 +751,28 @@ $('#new').addEventListener('click',()=>newGame());
 document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>newGame(+b.dataset.l)));
 $('#howb').addEventListener('click',()=>{$('#how').hidden=false});
 $('#ok').addEventListener('click',()=>{$('#how').hidden=true});
+/* closing animation: the window pops out, then the dotted outline shrinks back into the Game icon (the opening, played backwards), then we leave */
 function close_(){
-  if(closing)return;closing=true;try{stopNode();if(ma)ma.pause()}catch(e){}location.assign(CFG.home);
+  if(closing)return;closing=true;try{stopNode();if(ma)ma.pause()}catch(e){}
+  let gone=false;const go=()=>{if(gone||!closing)return;gone=true;location.assign(CFG.home)};
+  if(calm||!win.animate||!shown){go();return}
+  try{
+    stopRound();
+    document.querySelectorAll('.mi.open').forEach(m=>m.classList.remove('open'));$('#how').hidden=true;
+    const r=win.getBoundingClientRect(),L=layout(),ix=(L.p?118:100)*L.s,iy=(L.p?700:460)*L.s+L.oy;
+    const f=(l,t,w,h)=>({left:l+'px',top:t+'px',width:w+'px',height:h+'px'});
+    document.body.classList.add('bye');win.classList.add('out');
+    setTimeout(()=>{
+      if(!closing||gone)return;
+      try{
+        win.style.visibility='hidden';
+        zoom.style.display='block';
+        const a=zoom.animate([f(r.left,r.top,r.width,r.height),f(ix-24,iy-24,48,48)],{duration:320,easing:'steps(7,start)',fill:'forwards'});
+        a.onfinish=()=>setTimeout(()=>{zoom.style.display='none';go()},140);
+      }catch(e){go()}
+    },200);
+  }catch(e){go();return}
+  setTimeout(go,1600);
 }
 [$('#x'),$('#exit')].forEach(a=>{a.href=CFG.home;a.addEventListener('click',e=>{e.preventDefault();close_()})});
 addEventListener('keydown',e=>{
@@ -766,7 +783,7 @@ addEventListener('keydown',e=>{
   }
 });
 addEventListener('resize',()=>{layout();if(H.length)size();});
-addEventListener('pageshow',e=>{if(e.persisted){closing=false;win.classList.remove('out')}});
+addEventListener('pageshow',e=>{if(e.persisted){closing=false;win.classList.remove('out');win.style.visibility='';zoom.style.display='none';document.body.classList.remove('bye')}});
 
 /* opening animation: dotted zoom from the Game icon, then the window pops in */
 function show(){
@@ -954,7 +971,7 @@ addEventListener('resize',()=>{G.W=null});
 
 /* boot */
 layout();setFace('n');
-$('#ti').innerHTML=ICON;$('#x').innerHTML=XI;$('#mn').innerHTML=MN;$('#mx').innerHTML=MX;$('#mqs').innerHTML=CROWN+'WHACK THE GHOSTS'+CROWN;
+$('#ti').innerHTML=ICON;$('#x').innerHTML=XI;$('#mn').innerHTML=MN;$('#mx').innerHTML=MX;
 applyCalm();drawTrks();mk();newGame(0);
 WOB.start(win);
 /* startup: show only the background, then (once fonts + background are ready) pop the window */
