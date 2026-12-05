@@ -624,13 +624,27 @@ function drawTrks(){
 /* ===== music player: Web Audio (decoded in memory) so snippets play in sandboxed previews and after one tap on phones ===== */
 const AC=window.AudioContext||window.webkitAudioContext;
 const EMB=(()=>{try{return JSON.parse(document.getElementById('snips').textContent)}catch(e){return[]}})();
-const setOn=v=>{pl.classList.toggle('on',v);pp.textContent=v?'Pause':'Play'};
+/* iPhone silent switch: Web Audio alone is muted by it. Two fixes are applied together:
+   1) the Audio Session API (iOS 16.4+) is set to "playback"
+   2) older iPhones: a silent <audio> loop is kept playing while a snippet plays, which moves the page to the "playback" session */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let sil=null,silWant=false;
+function silInit(){
+  if(sil||!IOS)return;
+  try{sil=document.createElement('audio');sil.src='data:audio/wav;base64,UklGRvQHAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YdAHAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';sil.loop=true;sil.preload='auto';sil.setAttribute('playsinline','');sil.setAttribute('aria-hidden','true');sil.style.display='none';document.body.appendChild(sil)}catch(e){sil=null}
+}
+function silOn(){silWant=true;silInit();if(!sil)return;try{const p=sil.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function silOff(){silWant=false;if(sil){try{sil.pause()}catch(e){}}}
+/* first tap: play+pause once so the browser allows later, hands-free starts (the winning snippet starts without a tap) */
+function silPrime(){if(!IOS||sil)return;silInit();if(!sil)return;try{const p=sil.play();if(p&&p.then)p.then(()=>{if(!silWant)sil.pause()}).catch(()=>{});else if(!silWant)sil.pause()}catch(e){}}
+const setOn=v=>{pl.classList.toggle('on',v);pp.textContent=v?'Pause':'Play';if(v)silOn();else silOff()};
 let ac=null,node=null,curBuf=null,bufIdx=-1,t0a=0,off=0,isOn=false,loadId=0;
 const decoded=[],pending=[];
 const d2ab=d=>{const b=atob(d.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a.buffer};
 function ctxOn(){
   if(!AC)return null;
-  if(!ac){try{ac=new AC();try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}catch(e){return null}}
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+  if(!ac){try{ac=new AC()}catch(e){return null}}
   if(ac.state!=='running'){try{const p=ac.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
   return ac;
 }
@@ -653,14 +667,15 @@ function begin(at){
 }
 function whenRunning(fn){
   const c=ctxOn();if(!c)return;
-  const no=()=>say('Tap Play to hear the snippet.');
+  const no=()=>{silOff();say('Tap Play to hear the snippet.')};
   if(c.state==='running'){fn();return}
   const p=c.resume();if(p&&p.then)p.then(()=>{if(c.state==='running')fn();else no()},no);else no();
 }
 function play(i){
   const t=CFG.tracks[i];if(!t)return;
+  silOn();
   cur=i;np.textContent=t.title;
-  if(!ctxOn()||(!t.src&&!EMB[i])){np.textContent+=' (snippet coming soon)';return}
+  if(!ctxOn()||(!t.src&&!EMB[i])){np.textContent+=' (snippet coming soon)';silOff();return}
   const id=++loadId;
   buffer(i).then(b=>{
     if(id!==loadId)return;
@@ -681,7 +696,7 @@ $('#bar').addEventListener('click',e=>{
   if(isOn)begin(at);else{off=at;fill.style.width=f*100+'%'}
 });
 setInterval(()=>{if(isOn&&curBuf)fill.style.width=Math.min(100,pos()/curBuf.duration*100)+'%'},100);
-['pointerup','click','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>{ctxOn()},true));
+['pointerup','click','keydown','touchend'].forEach(ev=>addEventListener(ev,()=>{ctxOn();silPrime()},true));
 
 /* calm / reduced motion / low power */
 const mq=matchMedia('(prefers-reduced-motion: reduce)'),cn=navigator.connection||{};
