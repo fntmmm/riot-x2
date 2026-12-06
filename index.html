@@ -777,7 +777,7 @@ function restore(){
   closing=false;document.body.classList.remove('bye');zoom.style.display='none';
   win.classList.remove('out','show');win.style.visibility='';void win.offsetWidth;win.classList.add('show');
   newGame(lv);
-  stat.innerHTML='This page can\u2019t leave from here. <a href="'+CFG.home+'" target="_top" rel="noopener">Go to dontgethelp.org</a> or <a href="'+CFG.home+'" target="_blank" rel="noopener">open it in a new tab</a>';
+  stat.textContent='Click the X to go back home.';
 }
 /* closing animation: the window pops out, then the dotted outline shrinks back into the Game icon (the opening, played backwards).
    On a normal page we leave once it has finished. Inside a frame we start leaving immediately (while the tap still counts as a tap, which browsers require
