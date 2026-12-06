@@ -760,28 +760,33 @@ function leave(fail){
   const tell=()=>{const m={type:'whack-a-ghost:exit',url:u};try{parent.postMessage(m,'*')}catch(e){}try{if(top!==parent)top.postMessage(m,'*')}catch(e){}};   /* a page that embeds the game can listen for this and navigate itself */
   const A=framed?[
     ()=>{window.top.location.href=u},
-    tell,
     ()=>{window.open(u,'_top')},
-    ()=>{const a=document.createElement('a');a.href=u;a.target='_top';a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove()}
+    tell,
+    ()=>{const a=document.createElement('a');a.href=u;a.target='_top';a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove()},
+    ()=>{window.open(u,'_blank')}   /* last resort: a new tab */
   ]:[()=>{location.assign(u)}];
   let i=0;
   (function next(){
     if(left||!closing)return;
     if(i>=A.length){fail();return}
     try{A[i++]()}catch(e){}
-    setTimeout(next,i>=A.length?1400:650);
+    setTimeout(next,i>=A.length?1200:250);
   })();
 }
 function restore(){
   closing=false;document.body.classList.remove('bye');zoom.style.display='none';
   win.classList.remove('out','show');win.style.visibility='';void win.offsetWidth;win.classList.add('show');
   newGame(lv);
-  stat.innerHTML='This page can\u2019t leave from here. <a href="'+CFG.home+'" target="_top" rel="noopener">Go to dontgethelp.org</a>';
+  stat.innerHTML='This page can\u2019t leave from here. <a href="'+CFG.home+'" target="_top" rel="noopener">Go to dontgethelp.org</a> or <a href="'+CFG.home+'" target="_blank" rel="noopener">open it in a new tab</a>';
 }
-/* closing animation: the window pops out, then the dotted outline shrinks back into the Game icon (the opening, played backwards), then we leave */
+/* closing animation: the window pops out, then the dotted outline shrinks back into the Game icon (the opening, played backwards).
+   On a normal page we leave once it has finished. Inside a frame we start leaving immediately (while the tap still counts as a tap, which browsers require
+   for a frame to send the whole page elsewhere) and let the animation play while the browser loads the site. */
 function close_(){
   if(closing)return;closing=true;try{stopNode();if(ma)ma.pause()}catch(e){}
+  let framed=false;try{framed=window.top!==window}catch(e){framed=true}
   let started=false;const go=()=>{if(started||!closing)return;started=true;leave(restore)};
+  if(framed)go();
   if(calm||!win.animate||!shown){go();return}
   try{
     stopRound();
@@ -790,12 +795,12 @@ function close_(){
     const f=(l,t,w,h)=>({left:l+'px',top:t+'px',width:w+'px',height:h+'px'});
     document.body.classList.add('bye');win.classList.add('out');
     setTimeout(()=>{
-      if(!closing||started)return;
+      if(!closing)return;
       try{
         win.style.visibility='hidden';
         zoom.style.display='block';
         zoom.animate([f(r.left,r.top,r.width,r.height),f(ix-24,iy-24,48,48)],{duration:300,easing:'steps(7,start)',fill:'forwards'});
-        setTimeout(()=>{zoom.style.display='none';go()},340);   /* timers only (no animation callback) and under a second in total, so Safari still counts the tap as the reason for leaving */
+        setTimeout(()=>{zoom.style.display='none';go()},340);
       }catch(e){go()}
     },180);
   }catch(e){go();return}
