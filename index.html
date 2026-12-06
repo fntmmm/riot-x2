@@ -23,7 +23,8 @@ body.busy,body.busy *{cursor:wait!important}
 /* window */
 .win{pointer-events:auto;position:relative;visibility:hidden;display:flex;flex-direction:column;max-width:100%;max-height:100%;background:var(--g);border:2px solid;border-color:#dfdfdf #000 #000 #dfdfdf;box-shadow:inset 1px 1px #fff,inset -1px -1px #808080,6px 6px 0 #0007;padding:2px;font-size:16px;line-height:1.1;color:#000;transition:width .15s}
 .win.show{visibility:visible;animation:wi .26s steps(6,end) both}
-.win.out{animation:wo .2s steps(5,end) both}
+.win.out{animation:wo .18s steps(5,end) both}
+#st a{color:#00e;text-decoration:underline;cursor:pointer}
 @keyframes wi{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
 @keyframes wo{from{transform:none;opacity:1}to{transform:scale(.88);opacity:0}}
 body.bye,body.bye *{pointer-events:none!important}
@@ -751,10 +752,35 @@ $('#new').addEventListener('click',()=>newGame());
 document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>newGame(+b.dataset.l)));
 $('#howb').addEventListener('click',()=>{$('#how').hidden=false});
 $('#ok').addEventListener('click',()=>{$('#how').hidden=true});
+/* leaving: try the page's own tab first (or the top page when we're embedded), then fall back step by step; if the browser blocks every route, bring the game back with a link */
+function leave(fail){
+  const u=CFG.home;let left=false,framed=false;
+  try{framed=window.top!==window}catch(e){framed=true}
+  const mark=()=>{left=true};addEventListener('beforeunload',mark);addEventListener('pagehide',mark);
+  const A=[
+    ()=>{if(framed)window.top.location.href=u;else location.assign(u)},
+    ()=>{window.open(u,'_top')},
+    ()=>{const a=document.createElement('a');a.href=u;a.target=framed?'_top':'_self';a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove()},
+    ()=>{location.assign(u)}
+  ];
+  let i=0;
+  (function next(){
+    if(left||!closing)return;
+    if(i>=A.length){fail();return}
+    try{A[i++]()}catch(e){}
+    setTimeout(next,i>=A.length?1400:800);
+  })();
+}
+function restore(){
+  closing=false;document.body.classList.remove('bye');zoom.style.display='none';
+  win.classList.remove('out','show');win.style.visibility='';void win.offsetWidth;win.classList.add('show');
+  newGame(lv);
+  stat.innerHTML='This page can\u2019t leave from here. <a href="'+CFG.home+'" target="_top" rel="noopener">Go to dontgethelp.org</a>';
+}
 /* closing animation: the window pops out, then the dotted outline shrinks back into the Game icon (the opening, played backwards), then we leave */
 function close_(){
   if(closing)return;closing=true;try{stopNode();if(ma)ma.pause()}catch(e){}
-  let gone=false;const go=()=>{if(gone||!closing)return;gone=true;location.assign(CFG.home)};
+  let started=false;const go=()=>{if(started||!closing)return;started=true;leave(restore)};
   if(calm||!win.animate||!shown){go();return}
   try{
     stopRound();
@@ -763,16 +789,16 @@ function close_(){
     const f=(l,t,w,h)=>({left:l+'px',top:t+'px',width:w+'px',height:h+'px'});
     document.body.classList.add('bye');win.classList.add('out');
     setTimeout(()=>{
-      if(!closing||gone)return;
+      if(!closing||started)return;
       try{
         win.style.visibility='hidden';
         zoom.style.display='block';
-        const a=zoom.animate([f(r.left,r.top,r.width,r.height),f(ix-24,iy-24,48,48)],{duration:320,easing:'steps(7,start)',fill:'forwards'});
-        a.onfinish=()=>setTimeout(()=>{zoom.style.display='none';go()},140);
+        const a=zoom.animate([f(r.left,r.top,r.width,r.height),f(ix-24,iy-24,48,48)],{duration:300,easing:'steps(7,start)',fill:'forwards'});
+        a.onfinish=()=>setTimeout(()=>{zoom.style.display='none';go()},50);
       }catch(e){go()}
-    },200);
+    },180);
   }catch(e){go();return}
-  setTimeout(go,1600);
+  setTimeout(go,1400);
 }
 [$('#x'),$('#exit')].forEach(a=>{a.href=CFG.home;a.addEventListener('click',e=>{e.preventDefault();close_()})});
 addEventListener('keydown',e=>{
