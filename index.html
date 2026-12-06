@@ -752,23 +752,24 @@ $('#new').addEventListener('click',()=>newGame());
 document.querySelectorAll('[data-l]').forEach(b=>b.addEventListener('click',()=>newGame(+b.dataset.l)));
 $('#howb').addEventListener('click',()=>{$('#how').hidden=false});
 $('#ok').addEventListener('click',()=>{$('#how').hidden=true});
-/* leaving: try the page's own tab first (or the top page when we're embedded), then fall back step by step; if the browser blocks every route, bring the game back with a link */
+/* leaving: go straight to the site; when the game is embedded, send the whole top page there (never load the site inside the frame). If the browser blocks every route, bring the game back with a link */
 function leave(fail){
   const u=CFG.home;let left=false,framed=false;
   try{framed=window.top!==window}catch(e){framed=true}
   const mark=()=>{left=true};addEventListener('beforeunload',mark);addEventListener('pagehide',mark);
-  const A=[
-    ()=>{if(framed)window.top.location.href=u;else location.assign(u)},
+  const tell=()=>{const m={type:'whack-a-ghost:exit',url:u};try{parent.postMessage(m,'*')}catch(e){}try{if(top!==parent)top.postMessage(m,'*')}catch(e){}};   /* a page that embeds the game can listen for this and navigate itself */
+  const A=framed?[
+    ()=>{window.top.location.href=u},
+    tell,
     ()=>{window.open(u,'_top')},
-    ()=>{const a=document.createElement('a');a.href=u;a.target=framed?'_top':'_self';a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove()},
-    ()=>{location.assign(u)}
-  ];
+    ()=>{const a=document.createElement('a');a.href=u;a.target='_top';a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove()}
+  ]:[()=>{location.assign(u)}];
   let i=0;
   (function next(){
     if(left||!closing)return;
     if(i>=A.length){fail();return}
     try{A[i++]()}catch(e){}
-    setTimeout(next,i>=A.length?1400:800);
+    setTimeout(next,i>=A.length?1400:650);
   })();
 }
 function restore(){
@@ -793,8 +794,8 @@ function close_(){
       try{
         win.style.visibility='hidden';
         zoom.style.display='block';
-        const a=zoom.animate([f(r.left,r.top,r.width,r.height),f(ix-24,iy-24,48,48)],{duration:300,easing:'steps(7,start)',fill:'forwards'});
-        a.onfinish=()=>setTimeout(()=>{zoom.style.display='none';go()},50);
+        zoom.animate([f(r.left,r.top,r.width,r.height),f(ix-24,iy-24,48,48)],{duration:300,easing:'steps(7,start)',fill:'forwards'});
+        setTimeout(()=>{zoom.style.display='none';go()},340);   /* timers only (no animation callback) and under a second in total, so Safari still counts the tap as the reason for leaving */
       }catch(e){go()}
     },180);
   }catch(e){go();return}
